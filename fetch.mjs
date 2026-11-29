@@ -45,23 +45,26 @@ const UA = "adsb-fetcher/1.0 (personal non-commercial hobby project; +https://gi
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const dead = new Set(), stat = {}, byHex = new Map();
 let fails = 0;
+// 取得先ごとの最低間隔(ms)。adsb.lol は速すぎると429で断られるので長めにあける
+const GAP = { lol: 2200 }, lastAt = {};
+const pace = async (nm) => { const d = (lastAt[nm] || 0) + (GAP[nm] ?? 1100) - Date.now(); if (d > 0) await sleep(d); lastAt[nm] = Date.now(); };
 const cov = []; // 取得した区域ごとの結果 [名前, 緯度, 経度, 半径nm, 成功(1/0), 機数]（レーダーの更新区域の表示用）
 
 for (const [n, jb] of jobs.entries()) {
-  if (n) await sleep(1100);
   let ok = false, cnt = 0;
   for (const [nm, mk] of SRC) {
     if (dead.has(nm)) continue;
     try {
+      await pace(nm);
       const r = await fetch(mk(jb.ll[0], jb.ll[1], jb.dist), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
-      if (!r.ok) { if (r.status === 403) dead.add(nm); stat[`${nm}:${r.status}`] = (stat[`${nm}:${r.status}`] || 0) + 1; await sleep(1100); continue; }
+      if (!r.ok) { if (r.status === 403) dead.add(nm); stat[`${nm}:${r.status}`] = (stat[`${nm}:${r.status}`] || 0) + 1; continue; }
       const j = await r.json();
       for (const a of j.ac ?? []) if (a.hex && (/^[A-Z]{3}\d/.test(String(a.flight ?? "").trim()) || /^7[567]00$/.test(String(a.squawk ?? "")) || (a.emergency && a.emergency !== "none"))) byHex.set(a.hex, { hex: a.hex, flight: a.flight, r: a.r, t: a.t, lat: a.lat, lon: a.lon, alt_baro: a.alt_baro, gs: a.gs, track: a.track, baro_rate: a.baro_rate, squawk: a.squawk, emergency: a.emergency, ias: a.ias, mach: a.mach, ws: a.ws, wd: a.wd, nav_altitude_mcp: a.nav_altitude_mcp, nav_altitude_fms: a.nav_altitude_fms, nav_heading: a.nav_heading });
       const nn = (j.ac ?? []).length; stat[nm] = (stat[nm] || 0) + 1; ok = true;
       // 大きな円（海上など）で0機だったときは、取得先によってカバー範囲が違うので、次の取得先でも試す（最初に1機以上返した取得先を採用）
-      if (nn === 0 && jb.dist >= 100) { stat[`${nm}:0`] = (stat[`${nm}:0`] || 0) + 1; await sleep(1100); continue; }
+      if (nn === 0 && jb.dist >= 100) { stat[`${nm}:0`] = (stat[`${nm}:0`] || 0) + 1; continue; }
       cnt = nn; break;
-    } catch (e) { stat[`${nm}:err`] = (stat[`${nm}:err`] || 0) + 1; await sleep(1100); }
+    } catch (e) { stat[`${nm}:err`] = (stat[`${nm}:err`] || 0) + 1; }
   }
   if (!ok) fails++;
   cov.push([jb.code, jb.ll[0], jb.ll[1], jb.dist, ok ? 1 : 0, cnt]);

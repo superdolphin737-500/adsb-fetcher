@@ -109,7 +109,7 @@ try {
 } catch (e) { console.error("ウォッチ取得に失敗", e.message); }
 console.log("取得", jobs.length, "回 / 失敗", fails, "/ 取得先", JSON.stringify(stat), "/ 便", byHex.size);
 
-if (!byHex.size) { console.error("取れた便がありません"); process.exit(1); }
+if (!byHex.size) console.error("取れた便がありません（深夜などで本当に0機のこともあるので、このまま送る）");
 const res = await fetch(URL_, { method: "POST", headers: { "content-type": "application/json", "x-ingest-key": KEY }, body: JSON.stringify({ ac: [...byHex.values()], cov, stat }) });
 console.log("送信", res.status, (await res.text()).slice(0, 300));
 if (!res.ok) process.exit(1);

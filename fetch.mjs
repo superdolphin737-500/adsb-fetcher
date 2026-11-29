@@ -48,7 +48,7 @@ if (!fullRun) for (const jb of jobs) if (jb.ll[0] >= 35 && jb.ll[0] <= 41 && jb.
 const dead = new Set(), stat = {}, byHex = new Map();
 if (fullRun) stat.full = 1;
 // 日本時間 1:00〜6:00 は adsb.lol を使わず、adsb.fi だけで取る。ただし、関空に離発着がある時間だけは、関空・淡路島の周り(1か所)を adsb.lol でも取る
-const jstNow = new Date(Date.now() + 9 * 3600e3), skipLol = jstNow.getUTCHours() >= 1 && jstNow.getUTCHours() < 6;
+const jstNow = new Date(Date.now() + 9 * 3600e3), skipLol = jstNow.getUTCHours() >= 1 && jstNow.getUTCHours() < 6 && !fullRun; // 30分に1回の全国の回は、深夜も adsb.lol を使う
 if (skipLol) {
   stat["lol:skip"] = 1;
   try {

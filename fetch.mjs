@@ -53,12 +53,26 @@ for (const [n, jb] of jobs.entries()) {
       const r = await fetch(mk(jb.ll[0], jb.ll[1], jb.dist), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
       if (!r.ok) { if (r.status === 403) dead.add(nm); stat[`${nm}:${r.status}`] = (stat[`${nm}:${r.status}`] || 0) + 1; await sleep(1100); continue; }
       const j = await r.json();
-      for (const a of j.ac ?? []) if (a.hex && /^[A-Z]{3}\d/.test(String(a.flight ?? "").trim())) byHex.set(a.hex, { hex: a.hex, flight: a.flight, r: a.r, t: a.t, lat: a.lat, lon: a.lon, alt_baro: a.alt_baro });
+      for (const a of j.ac ?? []) if (a.hex && /^[A-Z]{3}\d/.test(String(a.flight ?? "").trim())) byHex.set(a.hex, { hex: a.hex, flight: a.flight, r: a.r, t: a.t, lat: a.lat, lon: a.lon, alt_baro: a.alt_baro, gs: a.gs });
       stat[nm] = (stat[nm] || 0) + 1; ok = true; break;
     } catch (e) { stat[`${nm}:err`] = (stat[`${nm}:err`] || 0) + 1; await sleep(1100); }
   }
   if (!ok) fails++;
 }
+// ウォッチ登録の機体（外国籍など）は、空港や円の範囲の外（巡航中）でも拾えるよう、登録番号で直接引く（サイトから一覧をもらう）
+try {
+  const g = await fetch(URL_, { headers: { "x-ingest-key": KEY }, signal: AbortSignal.timeout(10000) });
+  const wl = g.ok ? ((await g.json()).watch ?? []) : [];
+  let wn = 0;
+  for (let i = 0; i < wl.length; i += 50) {
+    await sleep(1100);
+    const r = await fetch("https://opendata.adsb.fi/api/v2/registration/" + wl.slice(i, i + 50).map(encodeURIComponent).join(","), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+    if (!r.ok) { stat[`watch:${r.status}`] = 1; continue; }
+    const j = await r.json();
+    for (const a of j.ac ?? j.aircraft ?? []) if (a.hex && a.r) { byHex.set(a.hex, { hex: a.hex, flight: a.flight, r: a.r, t: a.t, lat: a.lat, lon: a.lon, alt_baro: a.alt_baro, gs: a.gs }); wn++; }
+  }
+  console.log("ウォッチ", wl.length, "機 / 見つかった", wn);
+} catch (e) { console.error("ウォッチ取得に失敗", e.message); }
 console.log("取得", jobs.length, "回 / 失敗", fails, "/ 取得先", JSON.stringify(stat), "/ 便", byHex.size);
 
 if (!byHex.size) { console.error("取れた便がありません"); process.exit(1); }

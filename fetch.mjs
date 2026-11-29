@@ -42,10 +42,28 @@ const SRC = [
 const UA = "adsb-fetcher/1.0 (personal non-commercial hobby project; +https://github.com/superdolphin737-500/adsb-fetcher)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const dead = new Set(), stat = {}, byHex = new Map();
-// 日本時間 1:00〜6:00 は adsb.lol を使わず、adsb.fi だけで取る
-if ((h => h >= 1 && h < 6)(new Date(Date.now() + 9 * 3600e3).getUTCHours())) { dead.add("lol"); stat["lol:skip"] = 1; }
-let fails = 0;
-// 取得先ごとの最低間隔(ms)。adsb.lol は速すぎると429で断られるので長めにあける
+// 日本時間 1:00〜6:00 は adsb.lol を使わず、adsb.fi だけで取る。ただし、関空に離発着がある時間だけは、関空・淡路島の周り(1か所)を adsb.lol でも取る
+const jstNow = new Date(Date.now() + 9 * 3600e3), skipLol = jstNow.getUTCHours() >= 1 && jstNow.getUTCHours() < 6;
+if (skipLol) {
+  stat["lol:skip"] = 1;
+  try {
+    const sc = await (await fetch(new URL(URL_).origin + "/data/schedule.json", { signal: AbortSignal.timeout(10000) })).json();
+    const nowM = jstNow.getUTCHours() * 60 + jstNow.getUTCMinutes(), md = (jstNow.getUTCMonth() + 1) * 100 + jstNow.getUTCDate(), pdt = new Date(jstNow.getTime() - 86400e3), pmd = (pdt.getUTCMonth() + 1) * 100 + pdt.getUTCDate();
+    const inDays = (f, d) => !f.days || f.days.some((r) => { const [a, b] = r.split("-").map(Number); return a <= d && d <= b; });
+    const tm = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+    let hit = false;
+    for (const f of sc.flights ?? []) {
+      if (f.from !== "KIX" && f.to !== "KIX") continue;
+      // 今日の便（出発・到着）と、前日出発で日付をまたいで今日に着く便（到着が24時超）を、離着陸の前後（到着は25分前〜10分後、出発は10分前〜25分後）で見る
+      if (inDays(f, md)) {
+        if (f.from === "KIX" && nowM >= tm(f.dep) - 10 && nowM <= tm(f.dep) + 25) hit = true;
+        if (f.to === "KIX" && tm(f.arr) < 1440 && nowM >= tm(f.arr) - 25 && nowM <= tm(f.arr) + 10) hit = true;
+      }
+      if (f.to === "KIX" && inDays(f, pmd) && tm(f.arr) >= 1440 && nowM >= tm(f.arr) - 1440 - 25 && nowM <= tm(f.arr) - 1440 + 10) hit = true;
+    }
+    if (hit) { jobs.unshift({ code: "KIXN", ll: [34.4, 135.05], dist: 45, useLol: true }); stat["lol:kix"] = 1; }
+  } catch (e) { stat["kix:err"] = 1; }
+}
 const GAP = { lol: 1100 }, lastAt = {};
 const pace = async (nm) => { const d = (lastAt[nm] || 0) + (GAP[nm] ?? 1100) - Date.now(); if (d > 0) await sleep(d); lastAt[nm] = Date.now(); };
 const take = (j) => { for (const a of j.ac ?? []) if (a.hex && (/^[A-Z]{3}\d/.test(String(a.flight ?? "").trim()) || /^7[567]00$/.test(String(a.squawk ?? "")) || (a.emergency && a.emergency !== "none"))) byHex.set(a.hex, { hex: a.hex, flight: a.flight, r: a.r, t: a.t, lat: a.lat, lon: a.lon, alt_baro: a.alt_baro, gs: a.gs, track: a.track, baro_rate: a.baro_rate, squawk: a.squawk, emergency: a.emergency, ias: a.ias, mach: a.mach, ws: a.ws, wd: a.wd, nav_altitude_mcp: a.nav_altitude_mcp, nav_altitude_fms: a.nav_altitude_fms, nav_heading: a.nav_heading }); };
@@ -54,7 +72,7 @@ const cov = []; // 取得した区域ごとの結果 [名前, 緯度, 経度, �
 for (const [n, jb] of jobs.entries()) {
   let ok = false, cnt = 0;
   for (const [nm, mk] of SRC) {
-    if (dead.has(nm)) continue;
+    if (dead.has(nm) || (skipLol && nm === "lol" && !jb.useLol) || (jb.useLol && nm !== "lol")) continue;
     try {
       await pace(nm);
       const r = await fetch(mk(jb.ll[0], jb.ll[1], jb.dist), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });

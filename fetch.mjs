@@ -56,8 +56,14 @@ for (const [n, jb] of jobs.entries()) {
   for (const [nm, mk] of SRC) {
     if (dead.has(nm)) continue;
     try {
-      await pace(nm);
-      const r = await fetch(mk(jb.ll[0], jb.ll[1], jb.dist), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+      let r;
+      // 大きな円（海上など）は、429（回数制限）で断られたら少し待って最大3回まで同じ取得先を試す（共有のGitHubのIPだと断られやすい）
+      for (let k = 0; k < (jb.dist >= 100 ? 3 : 1); k++) {
+        await pace(nm);
+        r = await fetch(mk(jb.ll[0], jb.ll[1], jb.dist), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+        if (r.status !== 429) break;
+        stat[`${nm}:429r`] = (stat[`${nm}:429r`] || 0) + 1; await sleep(3500);
+      }
       if (!r.ok) { if (r.status === 403) dead.add(nm); stat[`${nm}:${r.status}`] = (stat[`${nm}:${r.status}`] || 0) + 1; continue; }
       const j = await r.json();
       take(j);
@@ -69,20 +75,6 @@ for (const [n, jb] of jobs.entries()) {
   }
   if (!ok) fails++;
   cov.push([jb.code, jb.ll[0], jb.ll[1], jb.dist, ok ? 1 : 0, cnt]);
-}
-// 2周目: 大きな円で0機だった区域を、adsb.lol だけもう一度試す（429で断られていた区域を拾い直す）
-{
-  const idx = cov.map((c, i) => [c, i]).filter(([c]) => c[3] >= 100 && c[5] === 0 && !dead.has("lol"));
-  let got = 0;
-  for (const [c, i] of idx) {
-    await sleep(2500);
-    try {
-      const r = await fetch(SRC[0][1](c[1], c[2], c[3]), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
-      if (!r.ok) { stat[`retry:${r.status}`] = (stat[`retry:${r.status}`] || 0) + 1; continue; }
-      const j = await r.json(), n = (j.ac ?? []).length; if (n) { take(j); cov[i][4] = 1; cov[i][5] = n; got++; }
-    } catch { stat["retry:err"] = (stat["retry:err"] || 0) + 1; }
-  }
-  stat["retry:ok"] = got;
 }
 // ウォッチ登録の機体（外国籍など）は、空港や円の範囲の外（巡航中）でも拾えるよう、登録番号で直接引く（サイトから一覧をもらう）
 try {

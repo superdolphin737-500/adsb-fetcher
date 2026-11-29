@@ -57,7 +57,10 @@ for (const [n, jb] of jobs.entries()) {
       if (!r.ok) { if (r.status === 403) dead.add(nm); stat[`${nm}:${r.status}`] = (stat[`${nm}:${r.status}`] || 0) + 1; await sleep(1100); continue; }
       const j = await r.json();
       for (const a of j.ac ?? []) if (a.hex && (/^[A-Z]{3}\d/.test(String(a.flight ?? "").trim()) || /^7[567]00$/.test(String(a.squawk ?? "")) || (a.emergency && a.emergency !== "none"))) byHex.set(a.hex, { hex: a.hex, flight: a.flight, r: a.r, t: a.t, lat: a.lat, lon: a.lon, alt_baro: a.alt_baro, gs: a.gs, track: a.track, baro_rate: a.baro_rate, squawk: a.squawk, emergency: a.emergency, ias: a.ias, mach: a.mach, ws: a.ws, wd: a.wd, nav_altitude_mcp: a.nav_altitude_mcp, nav_altitude_fms: a.nav_altitude_fms, nav_heading: a.nav_heading });
-      stat[nm] = (stat[nm] || 0) + 1; ok = true; cnt = (j.ac ?? []).length; break;
+      const nn = (j.ac ?? []).length; stat[nm] = (stat[nm] || 0) + 1; ok = true;
+      // 大きな円（海上など）で0機だったときは、取得先によってカバー範囲が違うので、次の取得先でも試す（最初に1機以上返した取得先を採用）
+      if (nn === 0 && jb.dist >= 100) { stat[`${nm}:0`] = (stat[`${nm}:0`] || 0) + 1; await sleep(1100); continue; }
+      cnt = nn; break;
     } catch (e) { stat[`${nm}:err`] = (stat[`${nm}:err`] || 0) + 1; await sleep(1100); }
   }
   if (!ok) fails++;
@@ -80,6 +83,6 @@ try {
 console.log("取得", jobs.length, "回 / 失敗", fails, "/ 取得先", JSON.stringify(stat), "/ 便", byHex.size);
 
 if (!byHex.size) { console.error("取れた便がありません"); process.exit(1); }
-const res = await fetch(URL_, { method: "POST", headers: { "content-type": "application/json", "x-ingest-key": KEY }, body: JSON.stringify({ ac: [...byHex.values()], cov }) });
+const res = await fetch(URL_, { method: "POST", headers: { "content-type": "application/json", "x-ingest-key": KEY }, body: JSON.stringify({ ac: [...byHex.values()], cov, stat }) });
 console.log("送信", res.status, (await res.text()).slice(0, 300));
 if (!res.ok) process.exit(1);

@@ -69,7 +69,7 @@ try {
     const r = await fetch("https://opendata.adsb.fi/api/v2/registration/" + wl.slice(i, i + 50).map(encodeURIComponent).join(","), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
     if (!r.ok) { stat[`watch:${r.status}`] = 1; continue; }
     const j = await r.json();
-    for (const a of j.ac ?? j.aircraft ?? []) if (a.hex && a.r) { byHex.set(a.hex, { hex: a.hex, flight: a.flight, r: a.r, t: a.t, lat: a.lat, lon: a.lon, alt_baro: a.alt_baro, gs: a.gs }); wn++; }
+    for (const a of j.ac ?? j.aircraft ?? []) if (a.hex && a.r) { const o = byHex.get(a.hex) || {}; byHex.set(a.hex, { hex: a.hex, flight: a.flight || o.flight, r: a.r, t: a.t || o.t, lat: a.lat ?? o.lat, lon: a.lon ?? o.lon, alt_baro: a.alt_baro ?? o.alt_baro, gs: a.gs ?? o.gs }); wn++; } /* 空港周辺の取得で得たコールサインを、登録番号検索の結果で上書きして消さない */
   }
   console.log("ウォッチ", wl.length, "機 / 見つかった", wn);
 } catch (e) { console.error("ウォッチ取得に失敗", e.message); }

@@ -42,8 +42,11 @@ const SRC = [
 const UA = "adsb-fetcher/1.0 (personal non-commercial hobby project; +https://github.com/superdolphin737-500/adsb-fetcher)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // 関東・中部（東側）・東北・新潟は adsb.fi の受信が厚いので、adsb.fi を先に使い、adsb.lol への回数を減らす（fiが断られたときや大きな円で0機だったときだけ lol を試す）
-for (const jb of jobs) if (jb.ll[0] >= 35 && jb.ll[0] <= 41 && jb.ll[1] >= 137) jb.fiFirst = true;
+// ただし30分に1回（毎時0〜4分と30〜34分の実行）は、今まで通り全国を adsb.lol 優先で取る
+const fullRun = new Date(Date.now() + 9 * 3600e3).getUTCMinutes() % 30 < 5;
+if (!fullRun) for (const jb of jobs) if (jb.ll[0] >= 35 && jb.ll[0] <= 41 && jb.ll[1] >= 137) jb.fiFirst = true;
 const dead = new Set(), stat = {}, byHex = new Map();
+if (fullRun) stat.full = 1;
 // 日本時間 1:00〜6:00 は adsb.lol を使わず、adsb.fi だけで取る。ただし、関空に離発着がある時間だけは、関空・淡路島の周り(1か所)を adsb.lol でも取る
 const jstNow = new Date(Date.now() + 9 * 3600e3), skipLol = jstNow.getUTCHours() >= 1 && jstNow.getUTCHours() < 6;
 if (skipLol) {

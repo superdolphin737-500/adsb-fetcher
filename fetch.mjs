@@ -23,8 +23,6 @@ const CELLS = {
   HOK1: [43.2, 141.5], HOK2: [43.4, 144.5], TOH1: [40.5, 140.8], TOH2: [38.3, 140.7], NII: [37.4, 138.9],
   KAN: [36.0, 139.8], CHU: [35.6, 137.4], KIN: [34.8, 135.4], CHG: [34.4, 132.5], SHI: [33.7, 133.8],
   KYU1: [33.4, 130.8], KYU2: [31.8, 130.7], OKI1: [27.0, 128.5], OKI2: [24.6, 124.8], KII: [33.5, 136.0],
-  // 太平洋側（南の海上）。3つ目の数字は半径(海里)。遠い海上は受信できる機体が少ないが、取れたら拾う
-  HAC: [33.1, 139.8, 200], OGA1: [27.1, 142.2, 200], OGA2: [24.8, 141.3, 200], PAC1: [32.0, 144.5, 200], PAC2: [28.5, 135.0, 200], PAC3: [24.5, 134.0, 200], PAC4: [22.0, 127.5, 200],
 };
 
 // 取得の順番: 伊丹 → 羽田・成田 → 残りの空港 → 全国の大きな円
@@ -56,14 +54,8 @@ for (const [n, jb] of jobs.entries()) {
   for (const [nm, mk] of SRC) {
     if (dead.has(nm)) continue;
     try {
-      let r;
-      // 大きな円（海上など）は、429（回数制限）で断られたら少し待って最大3回まで同じ取得先を試す（共有のGitHubのIPだと断られやすい）
-      for (let k = 0; k < (jb.dist >= 100 ? 3 : 1); k++) {
-        await pace(nm);
-        r = await fetch(mk(jb.ll[0], jb.ll[1], jb.dist), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
-        if (r.status !== 429) break;
-        stat[`${nm}:429r`] = (stat[`${nm}:429r`] || 0) + 1; await sleep(3500);
-      }
+      await pace(nm);
+      const r = await fetch(mk(jb.ll[0], jb.ll[1], jb.dist), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
       if (!r.ok) { if (r.status === 403) dead.add(nm); stat[`${nm}:${r.status}`] = (stat[`${nm}:${r.status}`] || 0) + 1; continue; }
       const j = await r.json();
       take(j);

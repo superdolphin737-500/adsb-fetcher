@@ -42,6 +42,8 @@ const SRC = [
 const UA = "adsb-fetcher/1.0 (personal non-commercial hobby project; +https://github.com/superdolphin737-500/adsb-fetcher)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const dead = new Set(), stat = {}, byHex = new Map();
+// 日本時間 1:00〜6:00 は adsb.lol を使わず、adsb.fi だけで取る
+if ((h => h >= 1 && h < 6)(new Date(Date.now() + 9 * 3600e3).getUTCHours())) { dead.add("lol"); stat["lol:skip"] = 1; }
 let fails = 0;
 // 取得先ごとの最低間隔(ms)。adsb.lol は速すぎると429で断られるので長めにあける
 const GAP = { lol: 1100 }, lastAt = {};

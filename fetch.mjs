@@ -41,6 +41,8 @@ const SRC = [
 ];
 const UA = "adsb-fetcher/1.0 (personal non-commercial hobby project; +https://github.com/superdolphin737-500/adsb-fetcher)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 関東・中部（東側）・東北・新潟は adsb.fi の受信が厚いので、adsb.fi を先に使い、adsb.lol への回数を減らす（fiが断られたときや大きな円で0機だったときだけ lol を試す）
+for (const jb of jobs) if (jb.ll[0] >= 35 && jb.ll[0] <= 41 && jb.ll[1] >= 137) jb.fiFirst = true;
 const dead = new Set(), stat = {}, byHex = new Map();
 // 日本時間 1:00〜6:00 は adsb.lol を使わず、adsb.fi だけで取る。ただし、関空に離発着がある時間だけは、関空・淡路島の周り(1か所)を adsb.lol でも取る
 const jstNow = new Date(Date.now() + 9 * 3600e3), skipLol = jstNow.getUTCHours() >= 1 && jstNow.getUTCHours() < 6;
@@ -71,7 +73,7 @@ const cov = []; // 取得した区域ごとの結果 [名前, 緯度, 経度, �
 
 for (const [n, jb] of jobs.entries()) {
   let ok = false, cnt = 0;
-  for (const [nm, mk] of SRC) {
+  for (const [nm, mk] of (jb.fiFirst ? [...SRC].sort((a, b) => (b[0] === "fi") - (a[0] === "fi")) : SRC)) {
     if (dead.has(nm) || (skipLol && nm === "lol" && !jb.useLol) || (jb.useLol && nm !== "lol")) continue;
     try {
       await pace(nm);

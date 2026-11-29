@@ -1,0 +1,26 @@
+name: fleet-import
+on:
+  workflow_dispatch:
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: OpenSky 航空機データベースを取得
+        run: |
+          for u in \
+            "https://opensky-network.org/datasets/metadata/aircraftDatabase.csv" \
+            "https://s3.opensky-network.org/data-samples/metadata/aircraftDatabase.csv"; do
+            echo "try $u"
+            if curl -fL --retry 2 -m 600 -o aircraftDatabase.csv "$u" && [ "$(head -c 6 aircraftDatabase.csv)" != "<!DOCT" ]; then break; fi
+            rm -f aircraftDatabase.csv
+          done
+          ls -la aircraftDatabase.csv
+      - run: node fleet-import.mjs aircraftDatabase.csv
+        env:
+          INGEST_URL: ${{ secrets.INGEST_URL }}
+          INGEST_KEY: ${{ secrets.INGEST_KEY }}

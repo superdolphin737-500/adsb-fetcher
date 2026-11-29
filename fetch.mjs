@@ -43,10 +43,11 @@ const UA = "adsb-fetcher/1.0 (personal non-commercial hobby project; +https://gi
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const dead = new Set(), stat = {}, byHex = new Map();
 let fails = 0;
+const cov = []; // 取得した区域ごとの結果 [名前, 緯度, 経度, 半径nm, 成功(1/0), 機数]（レーダーの更新区域の表示用）
 
 for (const [n, jb] of jobs.entries()) {
   if (n) await sleep(1100);
-  let ok = false;
+  let ok = false, cnt = 0;
   for (const [nm, mk] of SRC) {
     if (dead.has(nm)) continue;
     try {
@@ -54,10 +55,11 @@ for (const [n, jb] of jobs.entries()) {
       if (!r.ok) { if (r.status === 403) dead.add(nm); stat[`${nm}:${r.status}`] = (stat[`${nm}:${r.status}`] || 0) + 1; await sleep(1100); continue; }
       const j = await r.json();
       for (const a of j.ac ?? []) if (a.hex && (/^[A-Z]{3}\d/.test(String(a.flight ?? "").trim()) || /^7[567]00$/.test(String(a.squawk ?? "")) || (a.emergency && a.emergency !== "none"))) byHex.set(a.hex, { hex: a.hex, flight: a.flight, r: a.r, t: a.t, lat: a.lat, lon: a.lon, alt_baro: a.alt_baro, gs: a.gs, track: a.track, baro_rate: a.baro_rate, squawk: a.squawk, emergency: a.emergency, ias: a.ias, mach: a.mach, ws: a.ws, wd: a.wd, nav_altitude_mcp: a.nav_altitude_mcp, nav_altitude_fms: a.nav_altitude_fms, nav_heading: a.nav_heading });
-      stat[nm] = (stat[nm] || 0) + 1; ok = true; break;
+      stat[nm] = (stat[nm] || 0) + 1; ok = true; cnt = (j.ac ?? []).length; break;
     } catch (e) { stat[`${nm}:err`] = (stat[`${nm}:err`] || 0) + 1; await sleep(1100); }
   }
   if (!ok) fails++;
+  cov.push([jb.code, jb.ll[0], jb.ll[1], jb.dist, ok ? 1 : 0, cnt]);
 }
 // ウォッチ登録の機体（外国籍など）は、空港や円の範囲の外（巡航中）でも拾えるよう、登録番号で直接引く（サイトから一覧をもらう）
 try {
@@ -76,6 +78,6 @@ try {
 console.log("取得", jobs.length, "回 / 失敗", fails, "/ 取得先", JSON.stringify(stat), "/ 便", byHex.size);
 
 if (!byHex.size) { console.error("取れた便がありません"); process.exit(1); }
-const res = await fetch(URL_, { method: "POST", headers: { "content-type": "application/json", "x-ingest-key": KEY }, body: JSON.stringify({ ac: [...byHex.values()] }) });
+const res = await fetch(URL_, { method: "POST", headers: { "content-type": "application/json", "x-ingest-key": KEY }, body: JSON.stringify({ ac: [...byHex.values()], cov }) });
 console.log("送信", res.status, (await res.text()).slice(0, 300));
 if (!res.ok) process.exit(1);

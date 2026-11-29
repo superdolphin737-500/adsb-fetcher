@@ -46,8 +46,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const dead = new Set(), stat = {}, byHex = new Map();
 let fails = 0;
 // 取得先ごとの最低間隔(ms)。adsb.lol は速すぎると429で断られるので長めにあける
-const GAP = { lol: 2200 }, lastAt = {};
+const GAP = { lol: 1100 }, lastAt = {};
 const pace = async (nm) => { const d = (lastAt[nm] || 0) + (GAP[nm] ?? 1100) - Date.now(); if (d > 0) await sleep(d); lastAt[nm] = Date.now(); };
+const take = (j) => { for (const a of j.ac ?? []) if (a.hex && (/^[A-Z]{3}\d/.test(String(a.flight ?? "").trim()) || /^7[567]00$/.test(String(a.squawk ?? "")) || (a.emergency && a.emergency !== "none"))) byHex.set(a.hex, { hex: a.hex, flight: a.flight, r: a.r, t: a.t, lat: a.lat, lon: a.lon, alt_baro: a.alt_baro, gs: a.gs, track: a.track, baro_rate: a.baro_rate, squawk: a.squawk, emergency: a.emergency, ias: a.ias, mach: a.mach, ws: a.ws, wd: a.wd, nav_altitude_mcp: a.nav_altitude_mcp, nav_altitude_fms: a.nav_altitude_fms, nav_heading: a.nav_heading }); };
 const cov = []; // 取得した区域ごとの結果 [名前, 緯度, 経度, 半径nm, 成功(1/0), 機数]（レーダーの更新区域の表示用）
 
 for (const [n, jb] of jobs.entries()) {
@@ -59,7 +60,7 @@ for (const [n, jb] of jobs.entries()) {
       const r = await fetch(mk(jb.ll[0], jb.ll[1], jb.dist), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
       if (!r.ok) { if (r.status === 403) dead.add(nm); stat[`${nm}:${r.status}`] = (stat[`${nm}:${r.status}`] || 0) + 1; continue; }
       const j = await r.json();
-      for (const a of j.ac ?? []) if (a.hex && (/^[A-Z]{3}\d/.test(String(a.flight ?? "").trim()) || /^7[567]00$/.test(String(a.squawk ?? "")) || (a.emergency && a.emergency !== "none"))) byHex.set(a.hex, { hex: a.hex, flight: a.flight, r: a.r, t: a.t, lat: a.lat, lon: a.lon, alt_baro: a.alt_baro, gs: a.gs, track: a.track, baro_rate: a.baro_rate, squawk: a.squawk, emergency: a.emergency, ias: a.ias, mach: a.mach, ws: a.ws, wd: a.wd, nav_altitude_mcp: a.nav_altitude_mcp, nav_altitude_fms: a.nav_altitude_fms, nav_heading: a.nav_heading });
+      take(j);
       const nn = (j.ac ?? []).length; stat[nm] = (stat[nm] || 0) + 1; ok = true;
       // 大きな円（海上など）で0機だったときは、取得先によってカバー範囲が違うので、次の取得先でも試す（最初に1機以上返した取得先を採用）
       if (nn === 0 && jb.dist >= 100) { stat[`${nm}:0`] = (stat[`${nm}:0`] || 0) + 1; continue; }
@@ -68,6 +69,20 @@ for (const [n, jb] of jobs.entries()) {
   }
   if (!ok) fails++;
   cov.push([jb.code, jb.ll[0], jb.ll[1], jb.dist, ok ? 1 : 0, cnt]);
+}
+// 2周目: 大きな円で0機だった区域を、adsb.lol だけもう一度試す（429で断られていた区域を拾い直す）
+{
+  const idx = cov.map((c, i) => [c, i]).filter(([c]) => c[3] >= 100 && c[5] === 0 && !dead.has("lol"));
+  let got = 0;
+  for (const [c, i] of idx) {
+    await sleep(2500);
+    try {
+      const r = await fetch(SRC[0][1](c[1], c[2], c[3]), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+      if (!r.ok) { stat[`retry:${r.status}`] = (stat[`retry:${r.status}`] || 0) + 1; continue; }
+      const j = await r.json(), n = (j.ac ?? []).length; if (n) { take(j); cov[i][4] = 1; cov[i][5] = n; got++; }
+    } catch { stat["retry:err"] = (stat["retry:err"] || 0) + 1; }
+  }
+  stat["retry:ok"] = got;
 }
 // ウォッチ登録の機体（外国籍など）は、空港や円の範囲の外（巡航中）でも拾えるよう、登録番号で直接引く（サイトから一覧をもらう）
 try {

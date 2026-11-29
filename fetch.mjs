@@ -1,0 +1,67 @@
+// ADS-Bを取得して、サイトの受け口(INGEST_URL)に送るスクリプト。GitHub Actionsから5分おきに動く
+// 秘密の値は GitHub の Secrets（INGEST_URL / INGEST_KEY）にだけ入れる。このファイルには書かない。
+const URL_ = process.env.INGEST_URL, KEY = process.env.INGEST_KEY;
+if (!URL_ || !KEY) { console.error("INGEST_URL / INGEST_KEY が未設定です"); process.exit(1); }
+
+const AIRPORTS = {
+  // 北海道
+  CTS: [42.7752, 141.6923], HKD: [41.7700, 140.8219], AKJ: [43.6708, 142.4475], KUH: [43.0410, 144.1928], MMB: [43.8806, 144.1640], WKJ: [45.4042, 141.8009], OBO: [42.7333, 143.2170], SHB: [43.5775, 144.9600], RIS: [45.2420, 141.1860], OIR: [42.0717, 139.4328], MBE: [44.3039, 143.4040],
+  // 東北
+  AOJ: [40.7347, 140.6908], MSJ: [40.7032, 141.3686], HNA: [39.4286, 141.1350], AXT: [39.6156, 140.2186], ONJ: [40.1919, 140.3714], SYO: [38.8122, 139.7872], GAJ: [38.4119, 140.3711], SDJ: [38.1397, 140.9170], FKS: [37.2274, 140.4310],
+  // 関東・中部・伊豆諸島
+  HND: [35.5494, 139.7798], NRT: [35.7647, 140.3864], IBR: [36.1811, 140.4147], KIJ: [37.9559, 139.1064], TOY: [36.6483, 137.1875], KMQ: [36.3946, 136.4065], FSZ: [34.7961, 138.1877], NGO: [34.8584, 136.8054], NKM: [35.2550, 136.9240], MMJ: [36.1668, 137.9227], OIM: [34.7820, 139.3600], HAC: [33.1150, 139.7860],
+  // 近畿
+  ITM: [34.7855, 135.4382], KIX: [34.4320, 135.2304], UKB: [34.6328, 135.2239], SHM: [33.6622, 135.3640], TJH: [35.5128, 134.7870],
+  // 中国・四国
+  OKJ: [34.7569, 133.8553], HIJ: [34.4361, 132.9194], IWK: [34.1464, 132.2358], UBJ: [33.9300, 131.2790], YGJ: [35.4922, 133.2364], IZO: [35.4136, 132.8900], TTJ: [35.5300, 134.1670], MYJ: [33.8272, 132.6997], TAK: [34.2142, 134.0155], KCZ: [33.5461, 133.6694], TKS: [34.1328, 134.6067],
+  // 九州
+  FUK: [33.5859, 130.4507], KKJ: [33.8459, 131.0347], HSG: [33.1497, 130.3022], NGS: [32.9169, 129.9136], KMJ: [32.8373, 130.8551], OIT: [33.4794, 131.7372], KMI: [31.8772, 131.4486], KOJ: [31.8034, 130.7190], ASJ: [28.4306, 129.7125], TNE: [30.6055, 131.0547], KUM: [30.3856, 130.6589], TSJ: [34.2850, 129.3310], IKI: [33.7490, 129.7850], FUJ: [32.6663, 128.8328],
+  // 沖縄
+  OKA: [26.1958, 127.6459], MMY: [24.7828, 125.2951], SHI: [24.8267, 125.1447], UEO: [26.3636, 126.7138], MMD: [25.8447, 131.2635],
+};
+const CELLS = {
+  HOK1: [43.2, 141.5], HOK2: [43.4, 144.5], TOH1: [40.5, 140.8], TOH2: [38.3, 140.7], NII: [37.4, 138.9],
+  KAN: [36.0, 139.8], CHU: [35.6, 137.4], KIN: [34.8, 135.4], CHG: [34.4, 132.5], SHI: [33.7, 133.8],
+  KYU1: [33.4, 130.8], KYU2: [31.8, 130.7], OKI1: [27.0, 128.5], OKI2: [24.6, 124.8], KII: [33.5, 136.0],
+};
+
+// 取得の順番: 伊丹 → 羽田・成田 → 残りの空港 → 全国の大きな円
+const PRIO = ["ITM", "HND", "NRT"];
+const jobs = [
+  ...PRIO.filter((c) => AIRPORTS[c]).map((c) => ({ code: c, ll: AIRPORTS[c], dist: 30 })),
+  ...Object.keys(AIRPORTS).filter((c) => !PRIO.includes(c)).map((c) => ({ code: c, ll: AIRPORTS[c], dist: 30 })),
+  ...Object.keys(CELLS).map((c) => ({ code: c, ll: CELLS[c], dist: 120 })),
+];
+// 取得先。上から順に試し、断られたら次へ。403の取得先は、この実行の間は使わない
+const SRC = [
+  ["lol", (la, lo, d) => `https://api.adsb.lol/v2/lat/${la}/lon/${lo}/dist/${d}`],
+  ["fi", (la, lo, d) => `https://opendata.adsb.fi/api/v2/lat/${la}/lon/${lo}/dist/${d}`],
+  ["apl", (la, lo, d) => `https://api.airplanes.live/v2/point/${la}/${lo}/${d}`],
+  ["one", (la, lo, d) => `https://api.adsb.one/v2/point/${la}/${lo}/${d}`],
+];
+const UA = "adsb-fetcher/1.0 (personal non-commercial hobby project; +https://github.com/superdolphin737-500/adsb-fetcher)";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const dead = new Set(), stat = {}, byHex = new Map();
+let fails = 0;
+
+for (const [n, jb] of jobs.entries()) {
+  if (n) await sleep(1100);
+  let ok = false;
+  for (const [nm, mk] of SRC) {
+    if (dead.has(nm)) continue;
+    try {
+      const r = await fetch(mk(jb.ll[0], jb.ll[1], jb.dist), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+      if (!r.ok) { if (r.status === 403) dead.add(nm); stat[`${nm}:${r.status}`] = (stat[`${nm}:${r.status}`] || 0) + 1; await sleep(1100); continue; }
+      const j = await r.json();
+      for (const a of j.ac ?? []) if (a.hex && /^[A-Z]{3}\d/.test(String(a.flight ?? "").trim())) byHex.set(a.hex, { hex: a.hex, flight: a.flight, r: a.r, t: a.t, lat: a.lat, lon: a.lon, alt_baro: a.alt_baro });
+      stat[nm] = (stat[nm] || 0) + 1; ok = true; break;
+    } catch (e) { stat[`${nm}:err`] = (stat[`${nm}:err`] || 0) + 1; await sleep(1100); }
+  }
+  if (!ok) fails++;
+}
+console.log("取得", jobs.length, "回 / 失敗", fails, "/ 取得先", JSON.stringify(stat), "/ 便", byHex.size);
+
+if (!byHex.size) { console.error("取れた便がありません"); process.exit(1); }
+const res = await fetch(URL_, { method: "POST", headers: { "content-type": "application/json", "x-ingest-key": KEY }, body: JSON.stringify({ ac: [...byHex.values()] }) });
+console.log("送信", res.status, (await res.text()).slice(0, 300));
+if (!res.ok) process.exit(1);

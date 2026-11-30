@@ -75,6 +75,13 @@ if (skipLol) {
 const GAP = { lol: 1100 }, lastAt = {};
 const pace = async (nm) => { const d = (lastAt[nm] || 0) + (GAP[nm] ?? 1100) - Date.now(); if (d > 0) await sleep(d); lastAt[nm] = Date.now(); };
 const take = (j) => { for (const a of j.ac ?? []) if (a.hex && (/^[A-Z]{3}\d/.test(String(a.flight ?? "").trim()) || /^7[567]00$/.test(String(a.squawk ?? "")) || (a.emergency && a.emergency !== "none"))) byHex.set(a.hex, { hex: a.hex, flight: a.flight, r: a.r, t: a.t, lat: a.lat, lon: a.lon, alt_baro: a.alt_baro, gs: a.gs, track: a.track, baro_rate: a.baro_rate, squawk: a.squawk, emergency: a.emergency, ias: a.ias, mach: a.mach, ws: a.ws, wd: a.wd, nav_altitude_mcp: a.nav_altitude_mcp, nav_altitude_fms: a.nav_altitude_fms, nav_heading: a.nav_heading }); };
+// 伊丹・関空/神戸・新千歳の周りは、取りこぼしが多いので、1回の実行の途中（3分の1・3分の2のあたり）で、adsb.lol だけでもう2回ずつ取る（深夜の adsb.lol 停止中は追加しない）
+if (!skipLol) {
+  const ex = (c, ll, d) => ({ code: c + "+", ll, dist: d, useLol: true, noCov: true });
+  const mk2 = () => [ex("ITM", AIRPORTS.ITM, 40), ex("KIX", [34.5, 135.3], 45), ex("CTS", AIRPORTS.CTS, 40)];
+  const n3 = Math.floor(jobs.length / 3);
+  jobs.splice(n3 * 2, 0, ...mk2()); jobs.splice(n3, 0, ...mk2());
+}
 const cov = []; // 取得した区域ごとの結果 [名前, 緯度, 経度, 半径nm, 成功(1/0), 機数]（レーダーの更新区域の表示用）
 
 for (const [n, jb] of jobs.entries()) {
@@ -94,7 +101,7 @@ for (const [n, jb] of jobs.entries()) {
     } catch (e) { stat[`${nm}:err`] = (stat[`${nm}:err`] || 0) + 1; }
   }
   if (!ok) fails++;
-  cov.push([jb.code, jb.ll[0], jb.ll[1], jb.dist, ok ? 1 : 0, cnt]);
+  if (!jb.noCov) cov.push([jb.code, jb.ll[0], jb.ll[1], jb.dist, ok ? 1 : 0, cnt]);
 }
 // ウォッチ登録の機体（外国籍など）は、空港や円の範囲の外（巡航中）でも拾えるよう、登録番号で直接引く（サイトから一覧をもらう）
 try {

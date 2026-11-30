@@ -39,6 +39,9 @@ const SRC = [
   ["apl", (la, lo, d) => `https://api.airplanes.live/v2/point/${la}/${lo}/${d}`],
   ["one", (la, lo, d) => `https://api.adsb.one/v2/point/${la}/${lo}/${d}`],
 ];
+// FlyItalyADSB（無料キー: 1分30回・月30万回まで、半径は最大500km）。キー(FLY_KEY)があるときだけ、西日本・北海道・沖縄の大きな円を、他の取得先に足して取る
+const FLY_KEY = process.env.FLY_KEY || "";
+const FLYMK = (la, lo, d) => `https://api.flyitalyadsb.com/v2/lat/${la}/lon/${lo}/dist/${Math.min(500, Math.round(d * 1.852))}`;
 const UA = "adsb-fetcher/1.0 (personal non-commercial hobby project; +https://github.com/superdolphin737-500/adsb-fetcher)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // 関東・中部（東側）・東北・新潟は adsb.fi の受信が厚いので、adsb.fi を先に使い、adsb.lol への回数を減らす（fiが断られたときや大きな円で0機だったときだけ lol を試す）
@@ -73,7 +76,7 @@ if (skipLol) {
     if (hit) { jobs.unshift({ code: "KIXN", ll: [34.4, 135.05], dist: 45, useLol: true }); stat["lol:kix"] = 1; }
   } catch (e) { stat["kix:err"] = 1; }
 }
-const GAP = { lol: 1100 }, lastAt = {};
+const GAP = { lol: 1100, fly: 2200 }, lastAt = {};
 const pace = async (nm) => { const d = (lastAt[nm] || 0) + (GAP[nm] ?? 1100) - Date.now(); if (d > 0) await sleep(d); lastAt[nm] = Date.now(); };
 const take = (j) => { for (const a of j.ac ?? []) if (a.hex && (/^[A-Z]{3}\d/.test(String(a.flight ?? "").trim()) || /^7[567]00$/.test(String(a.squawk ?? "")) || (a.emergency && a.emergency !== "none"))) byHex.set(a.hex, { hex: a.hex, flight: a.flight, r: a.r, t: a.t, lat: a.lat, lon: a.lon, alt_baro: a.alt_baro, gs: a.gs, track: a.track, baro_rate: a.baro_rate, squawk: a.squawk, emergency: a.emergency, ias: a.ias, mach: a.mach, ws: a.ws, wd: a.wd, nav_altitude_mcp: a.nav_altitude_mcp, nav_altitude_fms: a.nav_altitude_fms, nav_heading: a.nav_heading }); };
 // 伊丹・関空/神戸・新千歳の周りは、取りこぼしが多いので、1回の実行の途中（3分の1・3分の2のあたり）で、adsb.lol だけでもう2回ずつ取る（深夜の adsb.lol 停止中は追加しない）
@@ -83,19 +86,23 @@ if (!skipLol) {
   const n3 = Math.floor(jobs.length / 3);
   jobs.splice(n3 * 2, 0, ...mk2()); jobs.splice(n3, 0, ...mk2());
 }
+if (FLY_KEY) {
+  const fj = (c, la, lo) => ({ code: "FLY-" + c, ll: [la, lo], dist: 215, only: "fly", noCov: true });
+  jobs.push(fj("KIN", 34.7, 135.5), fj("KYU", 32.8, 130.9), fj("CHG", 34.3, 132.8), fj("HOK", 43.0, 142.0), fj("OKI", 26.5, 127.8), fj("PAC", 31.0, 139.5));
+}
 const cov = []; // 取得した区域ごとの結果 [名前, 緯度, 経度, 半径nm, 成功(1/0), 機数]（レーダーの更新区域の表示用）
 
 for (const [n, jb] of jobs.entries()) {
   let ok = false, cnt = 0;
-  for (const [nm, mk] of (jb.fiFirst ? [...SRC].sort((a, b) => (b[0] === "fi") - (a[0] === "fi")) : SRC)) {
+  for (const [nm, mk] of (jb.only === "fly" ? [["fly", FLYMK]] : jb.fiFirst ? [...SRC].sort((a, b) => (b[0] === "fi") - (a[0] === "fi")) : SRC)) {
     if (dead.has(nm) || (skipLol && nm === "lol" && !jb.useLol) || (jb.noLol && nm === "lol") || (jb.useLol && nm !== "lol")) continue;
     try {
       await pace(nm);
-      const r = await fetch(mk(jb.ll[0], jb.ll[1], jb.dist), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+      const r = await fetch(mk(jb.ll[0], jb.ll[1], jb.dist), { headers: { "user-agent": UA, accept: "application/json", ...(nm === "fly" ? { "x-api-key": FLY_KEY } : {}) }, signal: AbortSignal.timeout(10000) });
       if (!r.ok) { if (r.status === 403) dead.add(nm); stat[`${nm}:${r.status}`] = (stat[`${nm}:${r.status}`] || 0) + 1; continue; }
       const j = await r.json();
       take(j);
-      const nn = (j.ac ?? []).length; stat[nm] = (stat[nm] || 0) + 1; ok = true;
+      const nn = (j.ac ?? []).length; stat[nm] = (stat[nm] || 0) + 1; ok = true; if (nm === "fly") stat["fly:ac"] = (stat["fly:ac"] || 0) + nn;
       // 大きな円（海上など）で0機だったときは、取得先によってカバー範囲が違うので、次の取得先でも試す（最初に1機以上返した取得先を採用）
       if (nn === 0 && jb.dist >= 100) { stat[`${nm}:0`] = (stat[`${nm}:0`] || 0) + 1; continue; }
       cnt = nn; break;

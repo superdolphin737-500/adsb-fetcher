@@ -19,3 +19,4 @@ jobs:
         env:
           INGEST_URL: ${{ secrets.INGEST_URL }}
           INGEST_KEY: ${{ secrets.INGEST_KEY }}
+          FLY_KEY: ${{ secrets.FLY_KEY }}

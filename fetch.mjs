@@ -89,6 +89,8 @@ if (!skipLol) {
 if (FLY_KEY) {
   const fj = (c, la, lo) => ({ code: "FLY-" + c, ll: [la, lo], dist: 215, only: "fly", noCov: true });
   jobs.push(fj("KIN", 34.7, 135.5), fj("KYU", 32.8, 130.9), fj("CHG", 34.3, 132.8), fj("HOK", 43.0, 142.0), fj("OKI", 26.5, 127.8), fj("PAC", 31.0, 139.5));
+  // GitHub Actions のときだけ足す3か所（FlyItalyADSBの月30万回に収めるため、Mac・Windowsでは取らない）: 東海・紀伊沖、東北・関東沖、先島（与那国・石垣・波照間）
+  if (process.env.GITHUB_ACTIONS === "true") jobs.push(fj("TKI", 33.2, 137.6), fj("TOP", 37.6, 142.8), fj("SAK", 24.5, 123.5));
 }
 const cov = []; // 取得した区域ごとの結果 [名前, 緯度, 経度, 半径nm, 成功(1/0), 機数]（レーダーの更新区域の表示用）
 

@@ -43,7 +43,8 @@ const UA = "adsb-fetcher/1.0 (personal non-commercial hobby project; +https://gi
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // 関東・中部（東側）・東北・新潟は adsb.fi の受信が厚いので、adsb.fi を先に使い、adsb.lol への回数を減らす（fiが断られたときや大きな円で0機だったときだけ lol を試す）
 // ただし15分に1回（毎時0〜4・15〜19・30〜34・45〜49分の実行）は、今まで通り全国を adsb.lol 優先で取る
-const fullRun = new Date(Date.now() + 9 * 3600e3).getUTCMinutes() % 15 < 5;
+// 自前のサーバーから動かすとき（環境変数 FULL=1）は、断られにくいIPなので、いつでも全国を adsb.lol 優先で取る
+const fullRun = process.env.FULL === "1" || new Date(Date.now() + 9 * 3600e3).getUTCMinutes() % 15 < 5;
 if (!fullRun) for (const jb of jobs) if (jb.ll[0] >= 35 && jb.ll[0] <= 41 && jb.ll[1] >= 137) jb.fiFirst = true;
 // 関東（北緯34.8〜37.2・東経138.5〜141）は、15分に1回の全国の回以外は adsb.lol を使わず adsb.fi だけで取る（lolの回数を関西・北海道などに回す）
 if (!fullRun) for (const jb of jobs) if (jb.ll[0] >= 34.8 && jb.ll[0] <= 37.2 && jb.ll[1] >= 138.5 && jb.ll[1] <= 141) jb.noLol = true;

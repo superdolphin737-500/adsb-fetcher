@@ -25,6 +25,7 @@ rm -f /tmp/adsb.lock
 R
 chmod +x "$HOME/adsb-run.sh"
 # 5分おきに実行（launchd）。Macがスリープしている間は止まる
+mkdir -p "$HOME/Library/LaunchAgents"
 cat > "$HOME/Library/LaunchAgents/adsb.fetch.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict><key>Label</key><string>adsb.fetch</string>

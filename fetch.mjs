@@ -45,6 +45,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ただし15分に1回（毎時0〜4・15〜19・30〜34・45〜49分の実行）は、今まで通り全国を adsb.lol 優先で取る
 const fullRun = new Date(Date.now() + 9 * 3600e3).getUTCMinutes() % 15 < 5;
 if (!fullRun) for (const jb of jobs) if (jb.ll[0] >= 35 && jb.ll[0] <= 41 && jb.ll[1] >= 137) jb.fiFirst = true;
+// 関東（北緯34.8〜37.2・東経138.5〜141）は、15分に1回の全国の回以外は adsb.lol を使わず adsb.fi だけで取る（lolの回数を関西・北海道などに回す）
+if (!fullRun) for (const jb of jobs) if (jb.ll[0] >= 34.8 && jb.ll[0] <= 37.2 && jb.ll[1] >= 138.5 && jb.ll[1] <= 141) jb.noLol = true;
 const dead = new Set(), stat = {}, byHex = new Map();
 let fails = 0;
 if (fullRun) stat.full = 1;
@@ -78,7 +80,7 @@ const cov = []; // 取得した区域ごとの結果 [名前, 緯度, 経度, �
 for (const [n, jb] of jobs.entries()) {
   let ok = false, cnt = 0;
   for (const [nm, mk] of (jb.fiFirst ? [...SRC].sort((a, b) => (b[0] === "fi") - (a[0] === "fi")) : SRC)) {
-    if (dead.has(nm) || (skipLol && nm === "lol" && !jb.useLol) || (jb.useLol && nm !== "lol")) continue;
+    if (dead.has(nm) || (skipLol && nm === "lol" && !jb.useLol) || (jb.noLol && nm === "lol") || (jb.useLol && nm !== "lol")) continue;
     try {
       await pace(nm);
       const r = await fetch(mk(jb.ll[0], jb.ll[1], jb.dist), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });

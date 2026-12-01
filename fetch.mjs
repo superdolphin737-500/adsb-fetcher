@@ -134,5 +134,5 @@ console.log("取得", jobs.length, "回 / 失敗", fails, "/ 取得先", JSON.st
 
 if (!byHex.size) console.error("取れた便がありません（深夜などで本当に0機のこともあるので、このまま送る）");
 const res = await fetch(URL_, { method: "POST", headers: { "content-type": "application/json", "x-ingest-key": KEY }, body: JSON.stringify({ ac: [...byHex.values()], cov, stat }) });
-console.log("送信", res.status, (await res.text()).slice(0, 300));
+{ const tx = await res.text(); console.log("送信", res.status, res.ok ? tx.slice(0, 300) : ((/<title>([^<]*)/i.exec(tx) || [])[1] || "") + " | " + (/Error code (\d+)/i.exec(tx) || [])[0] + " | " + tx.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").slice(0, 300)); }
 if (!res.ok) process.exit(1);

@@ -19,6 +19,7 @@ const AIRPORTS = {
   // 沖縄
   OKA: [26.1958, 127.6459], MMY: [24.7828, 125.2951], SHI: [24.8267, 125.1447], UEO: [26.3636, 126.7138], MMD: [25.8447, 131.2635],
 };
+const TW = { TPE: [25.0777, 121.2328], TSA: [25.0694, 121.5525], RMQ: [24.2647, 120.6208], KHH: [22.5771, 120.35] }; // 台湾（取得だけ。記録の絞り込みはサイト側）
 const CELLS = {
   HOK1: [43.2, 141.5], HOK2: [43.4, 144.5], TOH1: [40.5, 140.8], TOH2: [38.3, 140.7], NII: [37.4, 138.9],
   KAN: [36.0, 139.8], CHU: [35.6, 137.4], KIN: [34.8, 135.4], CHG: [34.4, 132.5], SHI: [33.7, 133.8],
@@ -30,6 +31,7 @@ const PRIO = ["ITM", "HND", "NRT"];
 const jobs = [
   ...PRIO.filter((c) => AIRPORTS[c]).map((c) => ({ code: c, ll: AIRPORTS[c], dist: 30 })),
   ...Object.keys(AIRPORTS).filter((c) => !PRIO.includes(c)).map((c) => ({ code: c, ll: AIRPORTS[c], dist: 30 })),
+  ...Object.keys(TW).map((c) => ({ code: c, ll: TW[c], dist: 30 })),
   ...Object.keys(CELLS).map((c) => ({ code: c, ll: CELLS[c], dist: CELLS[c][2] || 120 })),
 ];
 // 取得先。上から順に試し、断られたら次へ。403の取得先は、この実行の間は使わない

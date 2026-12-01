@@ -29,10 +29,12 @@ const CELLS = {
 
 // 取得の順番: 伊丹 → 羽田・成田 → 残りの空港 → 全国の大きな円
 const PRIO = ["ITM", "HND", "NRT"];
+const FLY_KEY0 = !!process.env.FLY_KEY;
 const jobs = [
   ...PRIO.filter((c) => AIRPORTS[c]).map((c) => ({ code: c, ll: AIRPORTS[c], dist: 30 })),
+  { code: "TPE", ll: TW.TPE, dist: 40 }, // 桃園は日本の主要空港と同じく先に取る（台湾は桃園を強く）
+  ...(FLY_KEY0 ? [{ code: "FLY-TPE", ll: TW.TPE, dist: 100, only: "fly", noCov: true }] : []), // FlyItalyADSBでも桃園まわりを取る
   ...Object.keys(AIRPORTS).filter((c) => !PRIO.includes(c)).map((c) => ({ code: c, ll: AIRPORTS[c], dist: 30 })),
-  { code: "TPE", ll: TW.TPE, dist: 30 },
   ...Object.keys(CELLS).map((c) => ({ code: c, ll: CELLS[c], dist: CELLS[c][2] || 120 })),
 ];
 // 取得先。上から順に試し、断られたら次へ。403の取得先は、この実行の間は使わない

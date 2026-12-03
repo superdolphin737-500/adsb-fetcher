@@ -84,10 +84,10 @@ if (skipLol) {
 const GAP = { lol: 1100, fly: 2200 }, lastAt = {};
 const pace = async (nm) => { const d = (lastAt[nm] || 0) + (GAP[nm] ?? 1100) - Date.now(); if (d > 0) await sleep(d); lastAt[nm] = Date.now(); };
 const take = (j) => { for (const a of j.ac ?? []) if (a.hex && (/^[A-Z]{3}\d/.test(String(a.flight ?? "").trim()) || /^7[567]00$/.test(String(a.squawk ?? "")) || (a.emergency && a.emergency !== "none"))) byHex.set(a.hex, { hex: a.hex, flight: a.flight, r: a.r, t: a.t, lat: a.lat, lon: a.lon, alt_baro: a.alt_baro, gs: a.gs, track: a.track, baro_rate: a.baro_rate, squawk: a.squawk, emergency: a.emergency, ias: a.ias, mach: a.mach, ws: a.ws, wd: a.wd, nav_altitude_mcp: a.nav_altitude_mcp, nav_altitude_fms: a.nav_altitude_fms, nav_heading: a.nav_heading }); };
-// 伊丹・関空/神戸・新千歳の周りは、取りこぼしが多いので、1回の実行の途中（3分の1・3分の2のあたり）で、adsb.lol だけでもう2回ずつ取る（深夜の adsb.lol 停止中は追加しない）
+// 伊丹・関空/神戸・新千歳・那覇・石垣・宮古の周りは、取りこぼしが多いので、1回の実行の途中（3分の1・3分の2のあたり）で、adsb.lol だけでもう2回ずつ取る（深夜の adsb.lol 停止中は追加しない）
 if (!skipLol) {
   const ex = (c, ll, d) => ({ code: c + "+", ll, dist: d, useLol: true, noCov: true });
-  const mk2 = () => [ex("ITM", AIRPORTS.ITM, 40), ex("KIX", [34.5, 135.3], 45), ex("CTS", AIRPORTS.CTS, 40)];
+  const mk2 = () => [ex("ITM", AIRPORTS.ITM, 40), ex("KIX", [34.5, 135.3], 45), ex("CTS", AIRPORTS.CTS, 40), ex("OKA", AIRPORTS.OKA, 40), ex("ISG", [24.3445, 124.1869], 35), ex("MMY", AIRPORTS.MMY, 35)]; // 那覇・石垣・宮古は離島の短い便（石垣→那覇など）の取りこぼしが多いので追加（12/3）
   const n3 = Math.floor(jobs.length / 3);
   jobs.splice(n3 * 2, 0, ...mk2()); jobs.splice(n3, 0, ...mk2());
 }

@@ -8,7 +8,7 @@ fs.mkdirSync(od, { recursive: true });
 const exf = out + "exclude-dates.txt";
 if (!fs.existsSync(exf)) fs.writeFileSync(exf, "2026-12-02\n2026-12-03\n");
 const excl = new Set(fs.readFileSync(exf, "utf8").split("\n").map((s) => s.trim()).filter(Boolean));
-const AL = /^(NH|JL|NU|BC|7G|6J|HD|FW|GK|MM|IJ|OC|JW|JTA|ANA|JAL)\d{1,4}$/; // 国内の主な航空会社の便名
+const AL = /^(NH|JL|NU|BC|7G|6J|HD|FW|GK|MM|IJ|OC|JW|JH|JX|JTA|ANA|JAL)\d{1,4}$/; // 国内の主な航空会社の便名
 const files = fs.readdirSync(dd).filter((f) => /^\d{4}-\d\d-\d\d\.json\.gz$/.test(f)).sort();
 const days = [];
 for (const f of files) {

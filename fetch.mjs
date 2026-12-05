@@ -58,6 +58,29 @@ const fullRun = process.env.FULL === "1" || new Date(Date.now() + 9 * 3600e3).ge
 if (!fullRun) for (const jb of jobs) if (jb.ll[0] >= 35 && jb.ll[0] <= 41 && jb.ll[1] >= 137) jb.fiFirst = true;
 // 関東（北緯34.8〜37.2・東経138.5〜141）は、15分に1回の全国の回以外は adsb.lol を使わず adsb.fi だけで取る（lolの回数を関西・北海道などに回す）
 if (!fullRun) for (const jb of jobs) if (jb.ll[0] >= 34.8 && jb.ll[0] <= 37.2 && jb.ll[1] >= 138.5 && jb.ll[1] <= 141) jb.noLol = true;
+/* 負荷を減らすための間引き（D1の読み書きの上限対策）
+   1) 台湾まわり（桃園・台湾全土の円）は10分に1回（日本時間の分が 0〜4 の実行だけ。5〜9 の実行では取らない）
+   2) 夜は10分に1回: 国内線の最終便が着いてから60分たったら、翌朝の国内線の始発の60分前まで、5〜9 の実行を丸ごとやめる（時刻表から自動で切り替わる）
+      時刻表が読めなかったときは間引かない（いつも通り5分おき） */
+{
+  const jn = new Date(Date.now() + 9 * 3600e3), nowM = jn.getUTCHours() * 60 + jn.getUTCMinutes(), odd = jn.getUTCMinutes() % 10 >= 5;
+  if (odd) { for (let i = jobs.length - 1; i >= 0; i--) if (["TPE", "FLY-TPE", "TWN"].includes(jobs[i].code)) jobs.splice(i, 1); }
+  if (odd && process.env.FULL !== "1") try {
+    const sc = await (await fetch(new URL(URL_).origin + "/data/schedule.json", { signal: AbortSignal.timeout(10000) })).json();
+    const md = (jn.getUTCMonth() + 1) * 100 + jn.getUTCDate(), pd = new Date(jn.getTime() - 86400e3), pmd = (pd.getUTCMonth() + 1) * 100 + pd.getUTCDate();
+    const inDays = (f, d) => !f.days || f.days.some((r) => { const [a, b] = r.split("-").map(Number); return a <= d && d <= b; });
+    const tm = (t) => { const [h, m] = String(t).split(":").map(Number); return h * 60 + m; };
+    const dom = (sc.flights ?? []).filter((f) => AIRPORTS[f.from] && AIRPORTS[f.to] && f.dep && f.arr);
+    const today = dom.filter((f) => inDays(f, md)), yest = dom.filter((f) => inDays(f, pmd));
+    if (today.length > 100) {
+      const first = Math.min(...today.map((f) => tm(f.dep)));
+      let night;
+      if (nowM < first - 60) { const la = yest.length ? Math.max(...yest.map((f) => tm(f.arr))) - 1440 : -1; night = nowM >= la + 60; }  // 夜〜早朝（前日の最終便が着いて60分後〜始発の60分前）
+      else night = nowM >= Math.max(...today.map((f) => tm(f.arr))) + 60;                                                              // 今日の最終便が着いて60分後（24時前に終わる日だけ）
+      if (night) { console.log("夜の間引き: 国内線の最終便の到着から60分後〜始発の60分前は10分に1回。この実行は飛ばす"); process.exit(0); }
+    }
+  } catch (e) { console.error("夜の間引きの判定に失敗（間引かない）", e.message); }
+}
 const dead = new Set(), stat = {}, byHex = new Map();
 let fails = 0;
 if (fullRun) stat.full = 1;

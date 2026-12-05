@@ -23,6 +23,7 @@ jobs:
           node-version: 20
       - run: node archive/daily.mjs ${{ github.event.inputs.date }}
       - run: node archive/lanes.mjs
+      - run: node archive/domestic.mjs
         env:
           INGEST_URL: ${{ secrets.INGEST_URL }}
           INGEST_KEY: ${{ secrets.INGEST_KEY }}

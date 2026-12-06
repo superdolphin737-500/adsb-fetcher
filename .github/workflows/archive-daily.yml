@@ -2,6 +2,8 @@ name: archive-daily
 on:
   schedule:
     - cron: "40 19 * * *"   # 毎日 04:40 (JST)。前日分を保存する
+    - cron: "40 20 * * *"   # 05:40 (JST)。GitHubの定期実行は大きく遅れることがあるので、念のためもう1回（同じ日の再保存は害なし）
+    - cron: "40 21 * * *"   # 06:40 (JST)。同上
   workflow_dispatch:
     inputs:
       date:
@@ -22,11 +24,11 @@ jobs:
         with:
           node-version: 20
       - run: node archive/daily.mjs ${{ github.event.inputs.date }}
-      - run: node archive/lanes.mjs
-      - run: node archive/domestic.mjs
         env:
           INGEST_URL: ${{ secrets.INGEST_URL }}
           INGEST_KEY: ${{ secrets.INGEST_KEY }}
+      - run: node archive/lanes.mjs
+      - run: node archive/domestic.mjs
       - name: commit
         run: |
           git config user.name "archive-bot"

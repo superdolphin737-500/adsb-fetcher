@@ -186,3 +186,33 @@
 {"k":"t","i":"RJSI","r":"TAF RJSI 072305Z 0800/0906 35012KT 9999 FEW030 BKN050","it":"2026-12-07T23:05:00.000Z"}
 {"k":"t","i":"RJSS","r":"TAF RJSS 072305Z 0800/0906 32010KT 9999 FEW030 BKN060 BECMG 0809/0811 36006KT BECMG 0815/0818 34010KT","it":"2026-12-07T23:05:00.000Z"}
 {"k":"t","i":"RJTT","r":"TAF AMD RJTT 080325Z 0803/0906 16006KT 9999 FEW030 BECMG 0805/0807 03008KT TEMPO 0903/0906 4000 -RA BR FEW005 BKN008","it":"2026-12-08T03:25:00.000Z"}
+{"k":"m","i":"RJBB","t":1796740200,"r":"METAR RJBB 081430Z AUTO 25008KT 9999 SCT043 BKN048 OVC100 19/16 Q1011 NOSIG","wd":250,"ws":8,"wg":null,"vis":"6+","tmp":19,"alt":1011}
+{"k":"m","i":"RJAA","t":1796740200,"r":"METAR RJAA 081430Z AUTO 04009KT 010V070 9999 -RA FEW044 OVC047 14/10 Q1012 NOSIG","wd":40,"ws":9,"wg":null,"vis":"6+","tmp":14,"alt":1012}
+{"k":"m","i":"ROAH","t":1796740200,"r":"METAR ROAH 081430Z AUTO 18007KT 9999 SCT010 BKN200 24/23 Q1015","wd":180,"ws":7,"wg":null,"vis":"6+","tmp":24,"alt":1015}
+{"k":"m","i":"RJGG","t":1796740200,"r":"METAR RJGG 081430Z AUTO 30003KT 250V340 9999 OVC032 16/14 Q1011 NOSIG","wd":300,"ws":3,"wg":null,"vis":"6+","tmp":16,"alt":1011}
+{"k":"m","i":"RJOO","t":1796738400,"r":"METAR RJOO 081400Z AUTO 32006KT 9999 FEW023 OVC034 16/15 Q1011","wd":320,"ws":6,"wg":null,"vis":"6+","tmp":16,"alt":1011}
+{"k":"m","i":"RJAA","t":1796738400,"r":"METAR RJAA 081400Z AUTO 05007KT 9999 -RA NSC 14/09 Q1013 NOSIG","wd":50,"ws":7,"wg":null,"vis":"6+","tmp":14,"alt":1013}
+{"k":"m","i":"RJBB","t":1796738400,"r":"METAR RJBB 081400Z AUTO 24010KT 9999 FEW041 BKN047 BKN100 19/16 Q1011 NOSIG","wd":240,"ws":10,"wg":null,"vis":"6+","tmp":19,"alt":1011}
+{"k":"m","i":"RJBD","t":1796738400,"r":"METAR RJBD 081400Z AUTO 36004KT 9999 NSC 19/14 Q1011","wd":360,"ws":4,"wg":null,"vis":"6+","tmp":19,"alt":1011}
+{"k":"m","i":"RJFM","t":1796738400,"r":"METAR RJFM 081400Z AUTO 26014KT 9999 BKN048 20/17 Q1013","wd":260,"ws":14,"wg":null,"vis":"6+","tmp":20,"alt":1013}
+{"k":"m","i":"RJFR","t":1796738400,"r":"METAR RJFR 081400Z 25007KT 9999 FEW020 BKN030 17/13 Q1013","wd":250,"ws":7,"wg":null,"vis":"6+","tmp":17,"alt":1013}
+{"k":"m","i":"RJFT","t":1796738400,"r":"METAR RJFT 081400Z AUTO VRB01KT 9999 FEW006 SCT008 BKN009 15/14 Q1015","wd":"VRB","ws":1,"wg":null,"vis":"6+","tmp":15,"alt":1015}
+{"k":"m","i":"RJGG","t":1796738400,"r":"METAR RJGG 081400Z AUTO 31005KT 9999 BKN033 OVC130 16/14 Q1011 NOSIG","wd":310,"ws":5,"wg":null,"vis":"6+","tmp":16,"alt":1011}
+{"k":"m","i":"ROMY","t":1796738400,"r":"METAR ROMY 081400Z AUTO 15005KT 9999 FEW011 SCT060 24/23 Q1015","wd":150,"ws":5,"wg":null,"vis":"6+","tmp":24,"alt":1015}
+{"k":"m","i":"ROAH","t":1796738400,"r":"METAR ROAH 081400Z AUTO 18007KT 9999 FEW011 SCT190 OVC200 24/23 Q1016","wd":180,"ws":7,"wg":null,"vis":"6+","tmp":24,"alt":1016}
+{"k":"m","i":"RJAH","t":1796738400,"r":"METAR RJAH 081400Z 05003KT 010V080 9999 FEW040 BKN060 11/10 Q1013","wd":50,"ws":3,"wg":null,"vis":"6+","tmp":11,"alt":1013}
+{"k":"m","i":"RJFS","t":1796738400,"r":"METAR RJFS 081400Z 27008KT 9999 FEW015 BKN025 BKN080 16/14 Q1015","wd":270,"ws":8,"wg":null,"vis":"6+","tmp":16,"alt":1015}
+{"k":"m","i":"RORS","t":1796738400,"r":"METAR RORS 081400Z AUTO /////KT //// // ////// ///// Q////","wd":null,"ws":null,"wg":null,"vis":null,"tmp":null,"alt":null}
+{"k":"m","i":"RJNK","t":1796738400,"r":"METAR RJNK 081400Z 04019KT 9999 FEW015 BKN030 BKN050 11/11 Q1012","wd":40,"ws":19,"wg":null,"vis":"6+","tmp":11,"alt":1012}
+{"k":"m","i":"RJTT","t":1796740200,"r":"METAR RJTT 081430Z 06015KT 9999 BKN040 15/11 Q1013 NOSIG","wd":60,"ws":15,"wg":null,"vis":"6+","tmp":15,"alt":1013}
+{"k":"m","i":"RJFF","t":1796740200,"r":"METAR RJFF 081430Z AUTO 23007KT 200V270 9999 BKN016 OVC027 16/13 Q1015 NOSIG","wd":230,"ws":7,"wg":null,"vis":"6+","tmp":16,"alt":1015}
+{"k":"m","i":"RJCC","t":1796740200,"r":"METAR RJCC 081430Z 33017KT 9999 FEW005 SCT160 BKN/// M02/M05 Q1016","wd":330,"ws":17,"wg":null,"vis":"6+","tmp":-2,"alt":1016}
+{"k":"m","i":"RJCK","t":1796738400,"r":"METAR RJCK 081400Z AUTO 33004KT 9999 FEW018 OVC019 M01/M03 Q1015","wd":330,"ws":4,"wg":null,"vis":"6+","tmp":-1,"alt":1015}
+{"k":"m","i":"RJFF","t":1796738400,"r":"METAR RJFF 081400Z AUTO 25007KT 220V280 9999 FEW016 BKN031 16/13 Q1014 BECMG 23006KT","wd":250,"ws":7,"wg":null,"vis":"6+","tmp":16,"alt":1014}
+{"k":"m","i":"RJCC","t":1796738400,"r":"METAR RJCC 081400Z 34014KT 9999 FEW005 SCT160 BKN/// M02/M05 Q1016","wd":340,"ws":14,"wg":null,"vis":"6+","tmp":-2,"alt":1016}
+{"k":"m","i":"RJSF","t":1796738400,"r":"METAR RJSF 081400Z AUTO 33010KT 9999 NSC 09/06 Q1013","wd":330,"ws":10,"wg":null,"vis":"6+","tmp":9,"alt":1013}
+{"k":"m","i":"RJSM","t":1796738400,"r":"METAR RJSM 081400Z 33004KT 9999 -SHRA FEW008 SCT015 BKN030 05/05 Q1015","wd":330,"ws":4,"wg":null,"vis":"6+","tmp":5,"alt":1015}
+{"k":"m","i":"RJSS","t":1796738400,"r":"METAR RJSS 081400Z AUTO 03005KT 9999 FEW050 SCT110 BKN120 09/05 Q1013","wd":30,"ws":5,"wg":null,"vis":"6+","tmp":9,"alt":1013}
+{"k":"m","i":"RJTT","t":1796738400,"r":"METAR RJTT 081400Z 06012KT 9999 -RA BKN040 15/11 Q1013 NOSIG","wd":60,"ws":12,"wg":null,"vis":"6+","tmp":15,"alt":1013}
+{"k":"m","i":"RJCH","t":1796738400,"r":"METAR RJCH 081400Z AUTO 32003KT 9999 NSC 02/M00 Q1015","wd":320,"ws":3,"wg":null,"vis":"6+","tmp":2,"alt":1015}
+{"k":"m","i":"RJSA","t":1796738400,"r":"METAR RJSA 081400Z AUTO 34003KT 290V020 3000 -RA BR OVC001 04/04 Q1015","wd":340,"ws":3,"wg":null,"vis":1.86,"tmp":4,"alt":1015}
